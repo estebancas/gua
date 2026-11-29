@@ -24,6 +24,10 @@ sh scripts/check-all.sh         # luacheck, tests + coverage, forbidden APIs, TO
                                 # check, zizmor, actionlint and gitleaks when installed; reports every failure
 sh scripts/test.sh              # tests + coverage only (clears old coverage data first)
 sh scripts/check-types.sh       # LuaLS type check only
+
+# End-to-end smoke test (not in check-all.sh: it needs the wowless build; on macOS, Docker):
+sh scripts/setup-wowless.sh     # once: build wowless, a headless WoW client (20 to 40 minutes)
+sh scripts/e2e.sh               # run GUA in wowless with Forever's Blizzard UI; prints PASS or FAIL
 ```
 
 CI also builds the zip with the BigWigs packager (`-d`, no upload) and runs `scripts/check-package.sh`. It fails when a file listed in `gua.toc` is missing from the zip, or when the zip holds anything besides `gua.toc`, the files it lists, `README.md`, `CHANGELOG.md`, `LICENSE` or `LICENSE.md`.
@@ -38,7 +42,7 @@ CI also builds the zip with the BigWigs packager (`-d`, no upload) and runs `scr
 
   It scans every file `gua.toc` lists, whatever its folder. It ignores comments. It catches mistakes, not a call hidden on purpose (a name built at run time can still get past it), so review still matters.
 - **Types:** the `types` job runs LuaLS (settings in `.luarc.json`) against Ketho's WoW API annotations, which describe Retail. It catches wrong argument counts and types, and indexing a value that can be nil. It does not catch a misspelled field inside a `C_*` namespace or a frame method, so those still need care. It checks only addon code (not `spec/` or `scripts/`). When a finding is a real Forever difference from Retail, silence that one line with `---@diagnostic disable-next-line: <code>` and a comment saying why; Blizzard UI globals the annotations don't define (like `SlashCmdList`) go in `diagnostics.globals` in `.luarc.json`. Never turn a diagnostic off for the whole project to make it pass. Annotate your own tables (`---@type`, `---@param`) when LuaLS guesses their shape wrong.
-- **TOC:** every addon `.lua` file must be listed in `gua.toc` with the exact case, and no listed file may be in a folder `.pkgmeta` ignores. Only `spec/`, `scripts/`, `.lua/` and libraries declared under `externals:` in `.pkgmeta` are exempt; a folder name like `Libs/` is not.
+- **TOC:** every addon `.lua` file must be listed in `gua.toc` with the exact case, and no listed file may be in a folder `.pkgmeta` ignores. Only `spec/`, `scripts/`, `tests/` (dev-only, left out of the zip by `.pkgmeta`), `.lua/` and libraries declared under `externals:` in `.pkgmeta` are exempt; a folder name like `Libs/` is not.
 - **Workflows and secrets:** `lint-and-test` also runs zizmor (rules in `.github/zizmor.yml`), actionlint and gitleaks over the git history. Every workflow must:
   - pin each action to a full commit SHA with a version comment (Dependabot updates them weekly);
   - set top-level `permissions: contents: read` and widen it only per job;
@@ -46,6 +50,7 @@ CI also builds the zip with the BigWigs packager (`-d`, no upload) and runs `scr
   - never use `pull_request_target`.
 
   If a library is ever added under `externals:` in `.pkgmeta`, pin it to a `tag:` and review each bump.
+- **E2E:** the `e2e` job runs GUA in [wowless](https://github.com/wowless/wowless) with Forever's real Blizzard UI code, through the test addon `tests/e2e/GUASmokeTest/` (dev only, never shipped). It catches what busted can't: load order and `ns` sharing, events, `/gua`, timers and the `GUADB` round trip across a reload. Run `sh scripts/e2e.sh` when a change touches any of those, and add a step for new behaviour: use the `e2e-test` skill. An error only inside Blizzard code is probably wowless's (it is pre-alpha), not ours; never allowlist errors to make it pass. It can't check visuals, combat, taint or real game data: those stay in the in-game checklist. The job is not blocking yet (#62).
 - Never weaken a check (thresholds, allowlists, `.luacheckrc` ignores) to make it pass. Fix the code, or say so in the PR so the owner reviews it.
 - **Claude Code hooks** (`.claude/settings.json`, scripts in `.claude/hooks/`) run the same checks while you work. They need `scripts/setup-dev.sh` to have run once.
   - After each `Edit`/`Write` of a `.lua` file, luacheck runs on that file, and any warning comes straight back to you.

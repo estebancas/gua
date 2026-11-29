@@ -9,7 +9,7 @@
 -- the owner's approval of risky PRs cover that.
 --
 -- Scanned: every file gua.toc lists, whatever its folder, plus every tracked
--- .lua and .xml file outside spec/, scripts/, .lua/ and .pkgmeta externals.
+-- .lua and .xml file outside spec/, scripts/, tests/, .lua/ and .pkgmeta externals.
 -- Comments are ignored; string contents are not (so _G["loadstring"] fails).
 -- Run from the repo root: lua scripts/check-forbidden-api.lua
 

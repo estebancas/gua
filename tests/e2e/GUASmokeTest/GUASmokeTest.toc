@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: GUA Smoke Test
+## Dependencies: gua
+
+Smoke.lua

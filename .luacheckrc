@@ -12,6 +12,7 @@ globals = {
 -- WoW API used by this addon. Add new API names here as you use them.
 read_globals = {
   "C_AddOns",
+  "C_Timer",
   "CreateFrame",
 }
 

@@ -5,6 +5,7 @@ package-as: gua
 ignore:
   - spec
   - scripts
+  - tests
   - CLAUDE.md
   - PLAN.md
   - rested-xp.md

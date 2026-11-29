@@ -4,7 +4,7 @@
 --   * every listed file is tracked by git with the exact same case, or comes
 --     from an external declared in .pkgmeta
 --   * no listed file is in a folder that .pkgmeta leaves out of the zip
---   * every addon .lua file is listed. Only spec/, scripts/, .lua/ and
+--   * every addon .lua file is listed. Only spec/, scripts/, tests/, .lua/ and
 --     .pkgmeta externals are exempt; a folder name such as Libs/ is not.
 -- Run from the repo root: lua scripts/check-toc.lua
 

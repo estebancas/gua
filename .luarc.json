@@ -9,7 +9,8 @@
     ".luals",
     ".release",
     "spec",
-    "scripts"
+    "scripts",
+    "tests"
   ],
   "workspace.checkThirdParty": false,
   "diagnostics.globals": [
