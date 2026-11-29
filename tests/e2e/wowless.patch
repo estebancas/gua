@@ -1,0 +1,27 @@
+diff --git a/tools/fetch.lua b/tools/fetch.lua
+index f141c397b..06b59fd93 100644
+--- a/tools/fetch.lua
++++ b/tools/fetch.lua
+@@ -112,7 +112,8 @@ local function processTocDir(dir)
+ end
+ 
+ for db in pairs(dofile('runtime/' .. product .. '_dblist.lua')) do
+-  save(path.join('db2', db .. '.db2'), fetch(fdids[db:lower()]))
++  local c = fetch(fdids[db:lower()])
++  if c then save(path.join('db2', db .. '.db2'), c) else print('MISSING db2', db) end
+ end
+ 
+ for line in processFile('Interface/ui-toc-list.txt'):gmatch('[^\r\n]+') do
+diff --git a/tools/sqlite.lua b/tools/sqlite.lua
+index e0b3b013c..e68551fb9 100644
+--- a/tools/sqlite.lua
++++ b/tools/sqlite.lua
+@@ -36,7 +36,7 @@ local function factory(theProduct)
+     for k, v in pairs(defs) do
+       local success, msg = pcall(function()
+         local data = require('pl.file').read(('extracts/%s/db2/%s.db2'):format(theProduct, k))
+-        assert(data, 'missing db2 for ' .. k)
++        if not data then print("EMPTY table", k) return end
+         for row in require('tools.db2').rows(data, v) do
+           local values = {}
+           for fk in ipairs(v) do

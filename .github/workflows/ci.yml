@@ -139,6 +139,62 @@ jobs:
       - name: Type check (LuaLS)
         run: sh scripts/check-types.sh
 
+  # End-to-end smoke test (#62): runs GUA in wowless, a headless WoW client,
+  # with Forever's real Blizzard UI code (scripts/e2e.sh). Not blocking yet:
+  # it becomes a required check once it has run green for a while.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    continue-on-error: true
+    env:
+      WOWLESS_DIR: ${{ github.workspace }}/../gua-wowless
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only what a run needs (about 85 MB), keyed on the pinned wowless
+      # commit and the local patch, which both live in these files.
+      - name: Cache the wowless build
+        id: wowless-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.WOWLESS_DIR }}/rt
+          key: wowless-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/wowless-env.sh', 'tests/e2e/wowless.patch') }}
+
+      # Cache miss only. The same packages as tests/e2e/Dockerfile.
+      - name: Install the wowless build tools
+        if: steps.wowless-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential git curl ca-certificates \
+            zip unzip tar pkg-config autoconf autoconf-archive automake libtool libltdl-dev \
+            ninja-build python3 python3-venv bison flex libcurl4
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q cmake==4.4.5 jinja2==3.1.6 markupsafe==3.0.4
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      # With a cache hit, this only checks the pinned commit and patch are built.
+      # A miss compiles wowless and downloads Forever's UI and game data from
+      # Blizzard's public CDN.
+      - name: Build wowless
+        run: sh scripts/setup-wowless.sh
+
+      - name: Smoke test (wowless)
+        env:
+          E2E_WORK: ${{ runner.temp }}/e2e
+        run: sh scripts/e2e.sh
+
+      - name: Upload the wowless logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-logs
+          path: ${{ runner.temp }}/e2e/*.log
+          retention-days: 7
+
   # Informational, not a required check (decided on #49): reports whether the
   # PR is low-risk (the agent may merge it once every check is green) or risky
   # (the owner merges it). It runs the base branch's classifier with Lua from

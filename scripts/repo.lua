@@ -8,7 +8,7 @@ repo.TOC = "gua.toc"
 repo.PKGMETA = ".pkgmeta"
 
 -- Folders of tests and tooling: never shipped and never loaded by the game.
-local DEV_PREFIXES = { "spec/", "scripts/", ".lua/" }
+local DEV_PREFIXES = { "spec/", "scripts/", "tests/", ".lua/" }
 
 local function trim(text)
   return (text:match("^%s*(.-)%s*$"))

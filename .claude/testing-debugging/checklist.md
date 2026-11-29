@@ -6,8 +6,11 @@
 - [ ] `busted` passes.
 - [ ] `## Interface` in the `.toc` matches `/dump select(4, GetBuildInfo())`.
 - [ ] Every file the addon uses is listed in the `.toc`.
+- [ ] `sh scripts/e2e.sh` passes (GUA loads in wowless, `/gua` works, settings survive a reload).
 
 ## In-game
+
+wowless has no renderer and doesn't model combat, taint or real game data, so these stay manual.
 
 - [ ] **Clean install:** Delete the saved variables file (game closed), log in, and check there are no errors and the defaults apply.
 - [ ] **Upgrade:** Log in with saved variables from the previous release and check the data migrates.
