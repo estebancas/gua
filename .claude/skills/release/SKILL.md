@@ -16,8 +16,14 @@ Decided on #50. The owner asks, you do everything up to the tag, and **the owner
 `.github/workflows/release.yml`, on a pushed `v*` tag:
 
 1. **checks:** every CI job (`ci.yml`), the same as on a pull request.
-2. **on-main:** fails unless the tagged commit is on `main`. It runs before the approval, so a bad tag never reaches the owner.
-3. **publish:** waits for the owner's approval in the `release` environment. Then the BigWigs packager builds the zip and uploads it to the CurseForge project in `gua.toc` (`## X-Curse-Project-ID`), using the `CF_API_TOKEN` environment secret. No GitHub release is made.
+2. **on-main:** runs before the approval, so a bad tag never reaches the owner. It fails when:
+   - the tagged commit isn't on `main`;
+   - it isn't newer than the last `v*` release (it only warns when it isn't `main`'s newest commit);
+   - `gua.toc` has no numeric `## X-Curse-Project-ID:`;
+   - `CHANGELOG.md` has no `## <tag>` section.
+3. **publish:** waits for the owner's approval in the `release` environment. It fails if the `CF_API_TOKEN` environment secret is missing, cuts `CHANGELOG.md` down to this version's section, and the BigWigs packager builds the zip and uploads it. No GitHub release is made.
+
+The ID and token checks matter because the packager skips the upload and still succeeds without them: the run would be green, nothing would reach CurseForge, and the version number would be spent.
 
 The packager sets the CurseForge file type from the tag: `alpha` in it makes an alpha file, `beta` a beta file, anything else a release. Interface `16xxx` is uploaded as WoW Forever.
 
@@ -56,7 +62,7 @@ git log --oneline ${last:+$last..}HEAD
 
 `CHANGELOG.md` is the release notes on CurseForge (`manual-changelog` in `.pkgmeta`). `main` is protected, so it goes through a pull request.
 
-1. Branch `docs/<release issue or 0>-changelog-v<version>`. Add a section at the top:
+1. Branch `docs/<release issue or 0>-changelog-v<version>`. Add a section under the intro, above older versions. The heading must be `## ` plus the exact tag, then the date: the release workflow finds it by that tag, and only that section becomes the release notes.
 
    ```markdown
    ## v0.2.0 (2026-12-14)
@@ -71,7 +77,11 @@ git log --oneline ${last:+$last..}HEAD
 
 ## 4. Tag and push
 
-Check once more that `HEAD` is `origin/main` and CI is green on it. Then:
+Check once more that `HEAD` is `origin/main` and CI is green on it.
+
+Check that no older Release run is still waiting for approval: `gh run list --workflow Release --status waiting`. A waiting run holds the release queue: a new tag waits behind it, and a third tag cancels the second. If one is waiting, ask the owner to reject it (or approve it, if they still want it) before you push.
+
+Then:
 
 ```sh
 git tag -a v0.2.0 -m "GUA v0.2.0"
@@ -99,6 +109,10 @@ gh run watch <id>
   - the game version is **WoW Forever 1.60.x**, not Retail;
   - the changelog shows.
 - Report to the owner: the version, the CurseForge file, and anything that wasn't checked.
+
+## After a release
+
+If `main`'s CI is rerun on the tagged commit, the `package` job skips its zip check with a notice ("the packager skipped this build because HEAD is tagged"). That's expected: the packager won't build a tagged commit on a branch push, and the release run already checked that zip. It isn't a failure.
 
 ## If a released file is broken
 

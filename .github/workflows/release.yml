@@ -1,11 +1,15 @@
 # Publishes GUA to CurseForge when a v* tag is pushed (#50). How to cut a
 # release: the release skill (.claude/skills/release/SKILL.md).
 #   1. checks: every CI job (ci.yml), the same as on pull requests.
-#   2. on-main: refuses a tag whose commit is not on main, before anyone is
-#      asked to approve.
-#   3. publish: waits for the owner's approval (the release environment), then
-#      the BigWigs packager builds the zip and uploads it. Only this job sees
-#      the CurseForge token, stored as a secret of the release environment.
+#   2. on-main: before anyone is asked to approve, refuses a tag whose commit
+#      isn't on main or is older than the last release, and checks that
+#      gua.toc has the CurseForge project ID and CHANGELOG.md has a section
+#      for this version.
+#   3. publish: waits for the owner's approval (the release environment),
+#      checks the CurseForge token is set, then the BigWigs packager builds
+#      the zip and uploads it. Only this job sees the token, stored as a
+#      secret of the release environment. The packager skips the upload and
+#      still succeeds when the ID or token is missing, hence the checks.
 # v* tags can't be moved or deleted (the "Release tags" ruleset), so a version
 # always means the same commit. No GitHub release is made, so no job can write.
 name: Release
@@ -18,6 +22,8 @@ permissions:
   contents: read
 
 # One release at a time, and never cancel one halfway through an upload.
+# A run waiting for approval holds the group: a newer tag queues behind it,
+# and a third tag cancels the queued one. Reject a stale waiting run first.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -41,15 +47,42 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: The tagged commit is on main
+      # main only takes pull requests, so a commit on main went through one.
+      - name: The tagged commit is on main and newer than the last release
         env:
           TAG: ${{ github.ref_name }}
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::$TAG points at $GITHUB_SHA, which is not on main. Release only commits that were merged through a pull request."
+            echo "::error::$TAG points at $GITHUB_SHA, which is not on main."
             exit 1
           fi
-          echo "$TAG points at $GITHUB_SHA, which is on main."
+          last=$(git tag --list 'v*' --sort=-creatordate | grep -vxF "$TAG" | head -n 1)
+          if [ -n "$last" ]; then
+            last_sha=$(git rev-list -n 1 "$last")
+            if [ "$last_sha" = "$GITHUB_SHA" ] || ! git merge-base --is-ancestor "$last_sha" "$GITHUB_SHA"; then
+              echo "::error::$TAG points at $GITHUB_SHA, which is not newer than the last release $last ($last_sha). Tag a newer commit of main."
+              exit 1
+            fi
+          fi
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "::warning::$TAG is not main's newest commit. Releases normally tag the newest one."
+          fi
+          echo "$TAG points at $GITHUB_SHA: on main, newer than ${last:-any earlier release}."
+
+      - name: CurseForge project ID and changelog for this version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          ok=1
+          if ! grep -Eq '^## X-Curse-Project-ID: *[0-9]+ *$' gua.toc; then
+            echo "::error::gua.toc has no numeric '## X-Curse-Project-ID:'. The packager would skip the upload and still pass. See the curseforge-deploy skill."
+            ok=0
+          fi
+          if ! grep -Eq "^## ${TAG}( |\$)" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $TAG' section. Add it through a pull request (release skill, step 3)."
+            ok=0
+          fi
+          [ "$ok" = 1 ]
 
   publish:
     name: publish
@@ -64,6 +97,29 @@ jobs:
           # The packager reads the tags and history for the version and changelog.
           fetch-depth: 0
           persist-credentials: false
+
+      - name: CurseForge token is set
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ]; then
+            echo "::error::The release environment has no CF_API_TOKEN secret (the name matters: not CF_API_KEY). The packager would skip the upload and still pass. See the curseforge-deploy skill."
+            exit 1
+          fi
+
+      # CurseForge shows the release notes, and the zip carries them: only this
+      # version's section, not the whole history. on-main checked it exists.
+      - name: Release notes for this version only
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v tag="$TAG" '
+            /^## / { if (found) exit; if ($2 == tag) found = 1 }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::No '## $TAG' section in CHANGELOG.md."; exit 1; }
+          mv "$RUNNER_TEMP/notes.md" CHANGELOG.md
+          cat CHANGELOG.md
 
       # Uploads to the CurseForge project in gua.toc (## X-Curse-Project-ID).
       # The tag sets the file type: "alpha" or "beta" in it, else a release.

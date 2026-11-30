@@ -111,8 +111,22 @@ jobs:
         with:
           args: -d
 
+      # On a push to a branch whose newest commit already has a tag, the
+      # packager builds nothing ("Found future tag ..."), because the tag's own
+      # run does. That happens when main's CI is rerun after a release, so say
+      # so instead of failing on the missing zip. The release run (release.yml
+      # calls this job on the tag) checked that same commit's zip.
       - name: Check the zip against the allowlist
-        run: sh scripts/check-package.sh
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          tags=$(git tag --points-at HEAD)
+          if [ "$EVENT" = push ] && [ "${REF#refs/heads/}" != "$REF" ] && [ -n "$tags" ] && ! ls .release/*.zip >/dev/null 2>&1; then
+            echo "::notice::The packager skipped this build because HEAD is tagged ($tags). The tag's Release run checked its zip."
+            exit 0
+          fi
+          sh scripts/check-package.sh
 
   # Type-checks WoW API calls (argument count and types, nil checks) against
   # Ketho's Retail API annotations, with LuaLS. Settings in .luarc.json (#41).
