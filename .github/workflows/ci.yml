@@ -38,7 +38,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .lua
-          key: lua-${{ runner.os }}-${{ hashFiles('scripts/setup-dev.sh') }}
+          key: lua-${{ runner.os }}-${{ hashFiles('scripts/setup-dev.sh', 'scripts/requirements-dev.txt') }}
 
       - name: Install Lua 5.1, luacheck, busted, luacov
         if: steps.lua-cache.outputs.cache-hit != 'true'

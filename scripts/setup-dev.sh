@@ -31,7 +31,7 @@ if [ -z "${SSL_CERT_FILE:-}" ] && [ -f /etc/ssl/cert.pem ]; then
   export SSL_CERT_FILE=/etc/ssl/cert.pem
 fi
 
-python3 -m pip install --user hererocks==0.25.1
+python3 -m pip install --user --require-hashes -r scripts/requirements-dev.txt
 # --no-readline: the CI runner has no readline headers, and the tools don't need
 # Lua's interactive prompt.
 python3 -m hererocks .lua -l 5.1 -r 3.8.0 --no-readline
