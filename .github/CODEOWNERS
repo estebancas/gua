@@ -1,0 +1,27 @@
+# Who owns the risky parts of the repo (#44). Documentation only: "require
+# code owner review" stays off, because every PR comes from the owner's
+# account, which can't approve its own PRs. The paths match what
+# scripts/classify-risk.lua calls risky, so GitHub shows the owner on the
+# same PRs the risk gate labels "risky".
+
+# Guardrails
+/.github/ @estebancas
+/.claude/ @estebancas
+/scripts/ @estebancas
+/CLAUDE.md @estebancas
+/.luacheckrc @estebancas
+/.luacov @estebancas
+/.luarc.json @estebancas
+/spec/helpers.lua @estebancas
+/tests/e2e/ @estebancas
+
+# What ships
+/.pkgmeta @estebancas
+*.toc @estebancas
+/LICENSE @estebancas
+/LICENSE.md @estebancas
+/.gitignore @estebancas
+
+# Product decisions
+/PLAN.md @estebancas
+/rested-xp.md @estebancas

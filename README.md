@@ -1,5 +1,7 @@
 # GUA (Get Up Already)
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/estebancas/gua/badge)](https://scorecard.dev/viewer/?uri=github.com/estebancas/gua)
+
 A World of Warcraft: Forever addon.
 
 ## Layout
