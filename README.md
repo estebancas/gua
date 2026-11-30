@@ -36,3 +36,7 @@ busted
 ```
 
 Then `/reload` in-game. In-game commands: `/gua help`, `/gua toggle`, `/gua debug`, `/gua version`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
