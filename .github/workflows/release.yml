@@ -1,0 +1,78 @@
+# Publishes GUA to CurseForge when a v* tag is pushed (#50). How to cut a
+# release: the release skill (.claude/skills/release/SKILL.md).
+#   1. checks: every CI job (ci.yml), the same as on pull requests.
+#   2. on-main: refuses a tag whose commit is not on main, before anyone is
+#      asked to approve.
+#   3. publish: waits for the owner's approval (the release environment), then
+#      the BigWigs packager builds the zip and uploads it. Only this job sees
+#      the CurseForge token, stored as a secret of the release environment.
+# v* tags can't be moved or deleted (the "Release tags" ruleset), so a version
+# always means the same commit. No GitHub release is made, so no job can write.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One release at a time, and never cancel one halfway through an upload.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: checks
+    # actionlint 1.7.12, the newest, rejects GitHub's "$/" self-repository
+    # syntax. Switch to "$/.github/workflows/ci.yml" once it supports it.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
+
+  on-main:
+    name: on-main
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The tagged commit is on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG points at $GITHUB_SHA, which is not on main. Release only commits that were merged through a pull request."
+            exit 1
+          fi
+          echo "$TAG points at $GITHUB_SHA, which is on main."
+
+  publish:
+    name: publish
+    needs: on-main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The packager reads the tags and history for the version and changelog.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Uploads to the CurseForge project in gua.toc (## X-Curse-Project-ID).
+      # The tag sets the file type: "alpha" or "beta" in it, else a release.
+      # Interface 16xxx is uploaded as WoW Forever. No other site's token is
+      # set, so it uploads nowhere else and makes no GitHub release.
+      - name: Package and upload (BigWigs packager)
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          # pandoc is only needed for WoWInterface.
+          pandoc: "false"
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
