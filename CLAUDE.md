@@ -124,10 +124,15 @@ PR titles become the squash commit subject on `main`, so they use the commit for
 The agent may merge its own **low-risk** PRs once every check is green; **risky** PRs are merged by the owner (#49).
 
 - `scripts/classify-risk.lua` decides, not the agent's judgment. Risky: anything touching the guardrails (`.github/`, `.claude/`, `scripts/`, `CLAUDE.md`, lint and coverage config, `spec/helpers.lua`), what ships (`.pkgmeta`, `*.toc`, `LICENSE`, `.gitignore`), `PLAN.md` or `rested-xp.md`; removed, pending or renamed-away tests; new `gua-allow` comments; forbidden APIs, secure code (`Secure*Template`, `InCombatLockdown`, `SetAttribute`), or `DB_VERSION`/`migrate()` changes (other saved-data edits, like a new key in `DEFAULTS`, are not caught, so mention them in the PR); more than 300 lines or 10 files; anything it can't classify. Check a branch with `lua scripts/classify-risk.lua main`.
-- The `risk-gate` CI job shows the verdict on every PR and labels it `risky` (red) or `low risk` (green). It is informational, not a required check: the label is a guide, and only the merge wrapper decides.
+- The `risk-gate` job (`.github/workflows/risk-gate.yml`) shows the verdict on every PR and labels it `risky` (red) or `low risk` (green). It is informational, not a required check: the label is a guide, and only the merge wrapper decides.
 - Merge only with `~/.claude/bin/gua-merge <pr>`. It lives outside the repo and uses `origin/main`'s classifier, so a PR can't change either. A user-level hook blocks `gh pr merge`, `--admin`, pushes to `main` and force pushes.
 - Never try to lower a verdict (splitting a change to dodge a rule, editing the classifier in the same PR). If unsure, leave it to the owner.
 
 ## Releasing
 
-Releases go through the BigWigs packager (`.pkgmeta`; `@project-version@` in the `.toc` is replaced by the git tag). Use the `curseforge-deploy` skill. Publishing is public — get explicit user approval before pushing a tag or uploading.
+Pushing a `v*` tag runs `.github/workflows/release.yml`: every CI check, then a check that the tagged commit is on `main`, then the BigWigs packager uploads to CurseForge once the owner approves the `release` environment (`@project-version@` in the `.toc` becomes the tag). Decided on #50:
+
+- **Release only when the owner asks.** Never propose or start one yourself. Once asked, follow the `release` skill: it picks the version and writes the changelog, with no extra confirmation.
+- **Never approve the `release` environment.** The owner's approval is the go-ahead for the upload, even though you share their account.
+- `v*` tags can't be moved or deleted (the "Release tags" ruleset), so a wrong tag spends that version.
+- One-time CurseForge setup (project, ID, token): the `curseforge-deploy` skill.

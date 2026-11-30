@@ -1,11 +1,17 @@
 package-as: gua
 
+# Release notes on CurseForge: the release skill adds a section per version.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 # The packager always skips files and folders whose names start with a dot
 # (.lua, .luacheckrc, .claude, .github, ...), so they don't need listing here.
 ignore:
   - spec
   - scripts
   - tests
+  - docs
   - CLAUDE.md
   - PLAN.md
   - rested-xp.md

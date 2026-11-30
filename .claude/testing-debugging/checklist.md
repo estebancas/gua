@@ -25,5 +25,6 @@ wowless has no renderer and doesn't model combat, taint or real game data, so th
 
 ## Package
 
-- [ ] Git tag created with the new version.
+The `release` skill covers the rest: version, changelog, tag, upload and checking the CurseForge file.
+
 - [ ] The packaged zip installs and loads from a clean `AddOns/` folder.
