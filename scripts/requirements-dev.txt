@@ -1,0 +1,6 @@
+# hererocks, which scripts/setup-dev.sh uses to install Lua 5.1 and LuaRocks,
+# pinned by version and sha256 (the wheel and the source archive). To bump:
+# change the version and copy both hashes from PyPI.
+hererocks==0.25.1 \
+    --hash=sha256:43d5e9283588f83aeb703d6d9bc74249d2fa75126638699ca5fdfd1782f47909 \
+    --hash=sha256:a88b73693cf7753cf7e4139247a81f03c71bac4cb035f5d6bfe20dcddd86d100

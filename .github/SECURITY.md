@@ -12,9 +12,15 @@ Please report security problems privately, not in a public issue: use
 Useful things to include: the GUA version (`/gua version`), what happens, and
 the steps to make it happen.
 
-This is a one-person hobby project, so replies may take a few days. Fixes ship
-in the next release on CurseForge, and the advisory is published once the fix
-is out.
+## What happens next
+
+This is a one-person hobby project, so these are goals, not guarantees:
+
+- A first reply within 14 days, saying whether it is a real problem.
+- A fix in the next release on CurseForge, aimed for within 90 days of the
+  report.
+- The advisory is published once the fix is out, crediting the reporter unless
+  they prefer not to be named. Please keep the problem private until then.
 
 ## Supported versions
 
