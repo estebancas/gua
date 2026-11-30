@@ -1,0 +1,12 @@
+# Python tools for building wowless (scripts/setup-wowless.sh), pinned by hash so
+# pip refuses any other file. Only the wheels we install: Linux x86_64 (CI) and
+# aarch64 (Docker on Apple silicon), Python 3.12 (Ubuntu 24.04). To bump: change
+# the version and replace its hashes with the ones PyPI lists for those wheels.
+cmake==4.4.5 \
+    --hash=sha256:25fc8469e67857124ef10c002331c0ab416eb7b8d9e1d6e4c58e84e730013ece \
+    --hash=sha256:85625a9b6d5e88ff99c7eb79123d85570844e77ac076366cf75c609cc0b1b579
+jinja2==3.1.6 \
+    --hash=sha256:85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67
+markupsafe==3.0.4 \
+    --hash=sha256:6a45c3d514f2436064db00d7fc8778d888f0236ebfed649b53d13a59e69ad51b \
+    --hash=sha256:8e124f974786f831d6043728e38296969d3579db8896fe004682f5758e613581
